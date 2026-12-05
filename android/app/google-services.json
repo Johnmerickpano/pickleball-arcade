@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "409651002210",
+    "firebase_url": "https://pickleball-arcade-ve0a8-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "pickleball-arcade-ve0a8",
+    "storage_bucket": "pickleball-arcade-ve0a8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:409651002210:android:9d165c611a68cf3d5c8a3b",
+        "android_client_info": {
+          "package_name": "com.example.pickleball_arcade"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBkkbP7kCW7cGAcS9HkSnP9_7Fn1wDaQdw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

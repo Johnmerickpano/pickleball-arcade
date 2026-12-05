@@ -1,0 +1,16 @@
+<!--
+  Merge into android/app/src/main/AndroidManifest.xml on the MainActivity
+  <activity> element to hard-lock landscape at the OS level (main.dart also
+  calls Flame.device.setLandscape()).
+-->
+<activity
+    android:name=".MainActivity"
+    android:screenOrientation="sensorLandscape"
+    android:exported="true"
+    android:launchMode="singleTop"
+    android:theme="@style/LaunchTheme"
+    android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+    android:hardwareAccelerated="true"
+    android:windowSoftInputMode="adjustResize">
+    <!-- keep the existing intent-filter / meta-data children -->
+</activity>

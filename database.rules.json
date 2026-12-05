@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid)",
+        "seats": {
+          "$seat": {
+            ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || root.child('rooms').child($code).child('host').val() === auth.uid)",
+            ".validate": "!newData.exists() || newData.child('uid').val() === auth.uid || root.child('rooms').child($code).child('host').val() === auth.uid"
+          }
+        },
+        "inputs": {
+          "$seat": {
+            ".write": "auth != null && root.child('rooms').child($code).child('seats').child($seat).child('uid').val() === auth.uid"
+          }
+        },
+        "state": {
+          ".write": "auth != null && root.child('rooms').child($code).child('host').val() === auth.uid"
+        }
+      }
+    },
+    "queue": {
+      "$mode": {
+        ".read": "auth != null && ($mode === 'singles' || $mode === 'doubles')",
+        ".indexOn": ["createdAt"],
+        "$code": {
+          ".write": "auth != null && (data.child('host').val() === auth.uid || (!data.exists() && root.child('rooms').child($code).child('host').val() === auth.uid) || (data.exists() && !newData.exists() && !root.child('rooms').child($code).exists()))",
+          ".validate": "newData.hasChildren(['host', 'createdAt']) && newData.child('host').val() === auth.uid && newData.child('createdAt').isNumber()"
+        }
+      }
+    }
+  }
+}
