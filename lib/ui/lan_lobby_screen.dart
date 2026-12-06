@@ -66,7 +66,10 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
     });
     try {
       _stopDiscovery();
-      final host = LanHost(mode: _mode, hostName: _services.playerName);
+      final host = LanHost(
+          mode: _mode,
+          hostName: _services.playerName,
+          hostKit: _services.playerKit);
       await host.start();
       _myIps = await localIpv4Addresses();
       host.addListener(_refresh);
@@ -85,8 +88,8 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
       _error = null;
     });
     try {
-      final client =
-          await LanClient.connect(address, port, name: _services.playerName);
+      final client = await LanClient.connect(address, port,
+          name: _services.playerName, kit: _services.playerKit);
       if (!mounted) {
         await client.close();
         return;
@@ -149,6 +152,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
       localSeat: 'a0',
       remoteSeats: host.guestSeats,
       seatNames: host.seatNames,
+      seatKits: host.seatKits,
     );
     _open(config, MatchSession(host: host, ranked: false, leave: host.close));
   }
@@ -162,6 +166,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
       role: NetRole.guest,
       localSeat: c.seat,
       seatNames: c.seatNames,
+      seatKits: c.seatKits,
     );
     _open(config, MatchSession(guest: c, ranked: false, leave: c.close));
   }
@@ -347,6 +352,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
         child: SeatLineup(
             mode: host.mode,
             names: host.seatNames,
+            kits: host.seatKits,
             localSeat: 'a0',
             emptyLabel: 'CPU'),
       ),
@@ -375,6 +381,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
         child: SeatLineup(
             mode: c.mode,
             names: c.seatNames,
+            kits: c.seatKits,
             localSeat: c.seat,
             emptyLabel: 'OPEN'),
       ),

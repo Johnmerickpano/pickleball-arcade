@@ -89,5 +89,5 @@ The host runs the only simulation and writes `rooms/{code}/state` at about 15 Hz
 
 - Client-side prediction for the guest's own player. Right now it moves on host snapshots, so it feels about 100–200 ms behind.
 - Add the momentum rule: after a volley, a player can't carry into the kitchen.
-- All art is drawn in code (`lib/game/art/character_art.dart`), so it stays sharp in both camera views. Change a seat's look in `lookForSeat`.
+- All art is drawn in code (`lib/game/art/character_art.dart`), so it stays sharp in both camera views. Characters and paddle designs live in `lib/game/art/skins.dart`; players pick theirs in the Locker, and the choice travels with them online and on a hotspot.
 - Leaderboard writes come from the client, so the rules can only bound them. Move them to a Cloud Function if cheating matters (that needs the Blaze plan).

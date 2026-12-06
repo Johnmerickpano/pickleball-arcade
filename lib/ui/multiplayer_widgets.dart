@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../game/art/skins.dart';
 import '../game/match_config.dart';
 import 'arcade_theme.dart';
 
@@ -11,6 +12,7 @@ class SeatLineup extends StatelessWidget {
     required this.names,
     required this.localSeat,
     required this.emptyLabel,
+    this.kits = const {},
   });
 
   final MatchMode mode;
@@ -23,12 +25,16 @@ class SeatLineup extends StatelessWidget {
   /// "OPEN" for guests.
   final String emptyLabel;
 
+  /// seat -> kit code, for players who chose one.
+  final Map<String, String> kits;
+
   @override
   Widget build(BuildContext context) {
     final seats = seatOrderFor(mode);
     final teamA = seats.where((s) => s.startsWith('a')).toList()..sort();
     final teamB = seats.where((s) => s.startsWith('b')).toList()..sort();
 
+    final resolved = Kit.resolve(seats, kits);
     Widget card(String s) {
       final name = names[s];
       final filled = name != null;
@@ -49,6 +55,7 @@ class SeatLineup extends StatelessWidget {
                 opacity: filled ? 1 : 0.35,
                 child: CharacterPortrait(
                     seat: s,
+                    kit: resolved[s],
                     facing: s.startsWith('a') ? 1 : -1,
                     glow: seatColor(s)),
               ),

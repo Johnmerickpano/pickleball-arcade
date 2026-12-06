@@ -23,6 +23,10 @@ void launchOnlineMatch(
     localSeat: seat,
     remoteSeats: remote,
     seatNames: room.seats.map((k, v) => MapEntry(k, v.name)),
+    seatKits: {
+      for (final e in room.seats.entries)
+        if (e.value.kit != null) e.key: e.value.kit!,
+    },
   );
   final hostLink =
       isHost ? FirebaseHostLink(rooms, room.code, remoteSeats: remote) : null;

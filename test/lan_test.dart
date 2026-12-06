@@ -41,7 +41,8 @@ void main() {
     final c = await LanClient.connect(local, h.boundPort, name: 'One');
     await expectLater(
       LanClient.connect(local, h.boundPort, name: 'Two'),
-      throwsA(isA<LanJoinException>().having((e) => e.message, 'message', contains('full'))),
+      throwsA(isA<LanJoinException>()
+          .having((e) => e.message, 'message', contains('full'))),
     );
     await c.close();
     await h.close();
@@ -56,7 +57,8 @@ void main() {
     await until(() => c1.started && c2.started);
     await expectLater(
       LanClient.connect(local, h.boundPort, name: 'Late'),
-      throwsA(isA<LanJoinException>().having((e) => e.message, 'message', contains('started'))),
+      throwsA(isA<LanJoinException>()
+          .having((e) => e.message, 'message', contains('started'))),
     );
     await c1.close();
     await c2.close();
@@ -77,7 +79,9 @@ void main() {
         'a0': [5, 6, 0],
         'b0': [40, 10, 0]
       },
-      referee: {'s': [3, 1]},
+      referee: {
+        's': [3, 1]
+      },
       callout: 'hi',
     ));
     final s = await gotState.timeout(const Duration(seconds: 2));
@@ -96,7 +100,8 @@ void main() {
     await h.close();
   });
 
-  test('a guest dropping mid-match is reported, and the host closing is too', () async {
+  test('a guest dropping mid-match is reported, and the host closing is too',
+      () async {
     final h = await host(MatchMode.doubles);
     final c1 = await LanClient.connect(local, h.boundPort, name: 'A');
     final c2 = await LanClient.connect(local, h.boundPort, name: 'B');

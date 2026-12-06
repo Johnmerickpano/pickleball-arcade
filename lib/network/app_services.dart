@@ -17,6 +17,9 @@ class AppServices {
   String get playerName => AppSettings.instance.playerName;
   set playerName(String v) => AppSettings.instance.playerName = v;
 
+  /// Character + paddle as a network code, e.g. "blaze.inferno".
+  String get playerKit => AppSettings.instance.kit.encode();
+
   late final AuthService auth = AuthService();
   late final RoomService rooms = RoomService();
   late final LeaderboardService leaderboard = LeaderboardService();

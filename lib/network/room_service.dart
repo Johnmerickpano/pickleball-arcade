@@ -7,8 +7,11 @@ import '../game/match_config.dart';
 import '../game/match_snapshot.dart';
 
 class SeatInfo {
-  const SeatInfo(this.uid, this.name);
+  const SeatInfo(this.uid, this.name, [this.kit]);
   final String uid, name;
+
+  /// Character + paddle code, or null for players on older versions.
+  final String? kit;
 }
 
 class RoomInfo {
@@ -31,8 +34,8 @@ class RoomInfo {
     final seats = <String, SeatInfo>{};
     ((j['seats'] as Map?) ?? const {}).forEach((k, v) {
       final m = v as Map;
-      seats[k as String] =
-          SeatInfo(m['uid'] as String, m['name'] as String? ?? 'Player');
+      seats[k as String] = SeatInfo(m['uid'] as String,
+          m['name'] as String? ?? 'Player', m['kit'] as String?);
     });
     return RoomInfo(
       code: code,
@@ -48,7 +51,7 @@ class RoomInfo {
 ///
 /// rooms/{code}
 ///   host, mode, status ('lobby' | 'playing' | 'closed'), createdAt
-///   seats/{a0|b0|a1|b1} = {uid, name}
+///   seats/{a0|b0|a1|b1} = {uid, name, kit}
 ///   state               = MatchSnapshot JSON   (host writes ~15 Hz)
 ///   inputs/{seat}       = PlayerInput JSON     (each guest writes its own)
 class RoomService {
@@ -63,6 +66,7 @@ class RoomService {
     required String uid,
     required String name,
     required MatchMode mode,
+    String? kit,
   }) async {
     final rng = math.Random.secure();
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -79,7 +83,7 @@ class RoomService {
         'status': 'lobby',
         'createdAt': ServerValue.timestamp,
         'seats': {
-          'a0': {'uid': uid, 'name': name},
+          'a0': {'uid': uid, 'name': name, if (kit != null) 'kit': kit},
         },
       });
       // If the host drops, the room disappears with it.
@@ -94,6 +98,7 @@ class RoomService {
     required String code,
     required String uid,
     required String name,
+    String? kit,
   }) async {
     final info = RoomInfo.fromSnapshot(code, (await _room(code).get()).value);
     if (info.hostUid.isEmpty) throw StateError('Room $code not found');
@@ -109,7 +114,8 @@ class RoomService {
       final ref = _room(code).child('seats/$seat');
       final result = await ref.runTransaction((current) {
         if (current != null) return Transaction.abort();
-        return Transaction.success({'uid': uid, 'name': name});
+        return Transaction.success(
+            {'uid': uid, 'name': name, if (kit != null) 'kit': kit});
       });
       if (result.committed) {
         await ref.onDisconnect().remove();

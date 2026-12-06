@@ -6,7 +6,7 @@ import 'dart:ui';
 ///
 /// All sizes are in court feet, multiplied by [s] (pixels per foot).
 
-enum HeadGear { cap, headband, visor, ponytail }
+enum HeadGear { cap, headband, visor, ponytail, spiky, bun }
 
 /// Which way the character is seen: from the side (side view), or face-on /
 /// from behind (first person).
@@ -37,42 +37,6 @@ abstract final class ArtColors {
   static const cream = Color(0xFFFFF6E0);
 }
 
-/// One fixed look per seat so players are easy to tell apart.
-CharacterLook lookForSeat(String seat) => switch (seat) {
-      'a0' => const CharacterLook(
-          skin: Color(0xFFF1C27D),
-          hair: Color(0xFF4A2C17),
-          shirt: ArtColors.teamA,
-          accent: ArtColors.cream,
-          shorts: Color(0xFF22306B),
-          shoes: Color(0xFFFFFFFF),
-          gear: HeadGear.cap),
-      'a1' => const CharacterLook(
-          skin: Color(0xFFC68642),
-          hair: Color(0xFF151515),
-          shirt: ArtColors.teamALight,
-          accent: Color(0xFF22306B),
-          shorts: Color(0xFF22306B),
-          shoes: ArtColors.lime,
-          gear: HeadGear.headband),
-      'b0' => const CharacterLook(
-          skin: Color(0xFFE0AC69),
-          hair: Color(0xFFF2C14E),
-          shirt: ArtColors.teamB,
-          accent: ArtColors.cream,
-          shorts: Color(0xFF3A1F4D),
-          shoes: Color(0xFFFFFFFF),
-          gear: HeadGear.visor),
-      _ => const CharacterLook(
-          skin: Color(0xFF8D5524),
-          hair: Color(0xFF151515),
-          shirt: ArtColors.teamBLight,
-          accent: Color(0xFF3A1F4D),
-          shorts: Color(0xFF3A1F4D),
-          shoes: Color(0xFFFF9F1C),
-          gear: HeadGear.ponytail),
-    };
-
 /// Paints a standing player with their feet at [feet].
 ///
 /// [facing] is +1 when they face screen right, -1 for left. [walkPhase]
@@ -89,7 +53,7 @@ void paintCharacter(
   double walkPhase = 0,
   double moving = 0,
   double swingAngle = 0.6,
-  Color? paddleColor,
+  PaddleSkin? paddle,
   bool shadow = true,
 }) {
   final f = facing;
@@ -173,7 +137,7 @@ void paintCharacter(
   canvas.drawLine(shoulder, hand, stroke(look.skin, 0.27));
   canvas.drawCircle(
       Offset.lerp(shoulder, hand, 0.85)!, 0.15 * s, fill(look.accent));
-  paintPaddle(canvas, hand, dir, s, face: paddleColor ?? look.shirt);
+  paintPaddle(canvas, hand, dir, s, face: look.shirt, skin: paddle);
 }
 
 void _paintHead(Canvas canvas, Offset hc, double r, CharacterLook look,
@@ -311,6 +275,28 @@ void _paintHead(Canvas canvas, Offset hc, double r, CharacterLook look,
       }
     case HeadGear.ponytail:
       break;
+    case HeadGear.spiky:
+      final spikes = Path();
+      for (var i = 0; i < 5; i++) {
+        final x = (i - 2) * r * 0.42 - f * r * 0.1;
+        final lean = view == CharacterView.profile ? -f * r * 0.25 : 0.0;
+        spikes
+          ..moveTo(hc.dx + x - r * 0.28, hc.dy - r * 0.55)
+          ..lineTo(hc.dx + x + lean, hc.dy - r * (1.45 - (i - 2).abs() * 0.12))
+          ..lineTo(hc.dx + x + r * 0.28, hc.dy - r * 0.55)
+          ..close();
+      }
+      canvas.drawPath(spikes, fill(look.hair));
+    case HeadGear.bun:
+      final bun = hc.translate(
+          view == CharacterView.profile ? -f * r * 0.35 : 0, -r * 1.05);
+      canvas.drawCircle(bun, r * 0.42, fill(look.hair));
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: bun.translate(0, r * 0.32),
+              width: r * 0.6,
+              height: r * 0.16),
+          fill(look.accent));
   }
 }
 
@@ -324,9 +310,35 @@ void _brim(Canvas canvas, Offset hc, double r, double f, Color color) {
       Paint()..color = _shade(color, 0.8));
 }
 
+/// Face art printed on a paddle.
+enum PaddlePattern { classic, stripes, split, flame, stars, dots, bolt }
+
+/// A paddle design. [face] null means "match the player's shirt".
+class PaddleSkin {
+  const PaddleSkin({
+    required this.id,
+    required this.name,
+    this.face,
+    this.accent = ArtColors.lime,
+    this.edge = ArtColors.ink,
+    this.pattern = PaddlePattern.classic,
+  });
+
+  final String id, name;
+  final Color? face;
+  final Color accent, edge;
+  final PaddlePattern pattern;
+}
+
 /// A pickleball paddle held at [grip], pointing along unit vector [dir].
+/// [face] is used unless [skin] brings its own colors.
 void paintPaddle(Canvas canvas, Offset grip, Offset dir, double s,
-    {required Color face, Color edge = ArtColors.ink}) {
+    {required Color face, Color edge = ArtColors.ink, PaddleSkin? skin}) {
+  final faceColor = skin?.face ?? face;
+  final edgeColor = skin?.edge ?? edge;
+  final accent = skin?.accent ?? ArtColors.lime;
+  final pattern = skin?.pattern ?? PaddlePattern.classic;
+
   canvas.save();
   canvas.translate(grip.dx, grip.dy);
   canvas.rotate(math.atan2(dir.dy, dir.dx) - math.pi / 2);
@@ -344,26 +356,140 @@ void paintPaddle(Canvas canvas, Offset grip, Offset dir, double s,
     canvas.drawLine(Offset(-0.1 * s, y), Offset(0.1 * s, y + 0.06 * s), wrap);
   }
 
-  // Face, edge guard, highlight and logo.
+  // Face, printed art, highlight, edge guard.
   final faceRect = Rect.fromCenter(
       center: Offset(0, 0.98 * s), width: 0.84 * s, height: 1.0 * s);
   final faceR = RRect.fromRectAndRadius(faceRect, Radius.circular(0.38 * s));
-  canvas.drawRRect(faceR, Paint()..color = face);
+  canvas.drawRRect(faceR, Paint()..color = faceColor);
+  canvas.save();
+  canvas.clipRRect(faceR);
+  _paddleArt(canvas, faceRect, s, pattern, accent);
+  canvas.restore();
   canvas.drawRRect(
       RRect.fromRectAndRadius(
           Rect.fromLTWH(faceRect.left + 0.12 * s, faceRect.top + 0.1 * s,
               0.22 * s, faceRect.height * 0.55),
           Radius.circular(0.1 * s)),
       Paint()..color = const Color(0x40FFFFFF));
-  canvas.drawCircle(faceRect.center.translate(0, 0.12 * s), 0.13 * s,
-      Paint()..color = ArtColors.lime);
   canvas.drawRRect(
       faceR,
       Paint()
-        ..color = edge
+        ..color = edgeColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(1.2, 0.08 * s));
   canvas.restore();
+}
+
+/// Pattern inside the face. In paddle space the handle side is the rect's
+/// top (small y) and the tip is its bottom.
+void _paddleArt(
+    Canvas canvas, Rect r, double s, PaddlePattern pattern, Color accent) {
+  final paint = Paint()..color = accent;
+  // Normalized point: u -0.5..0.5 across, v 0 (handle side) .. 1 (tip).
+  Offset p(double u, double v) =>
+      Offset(r.center.dx + u * r.width, r.top + v * r.height);
+  Path poly(List<(double, double)> pts) {
+    final path = Path()
+      ..moveTo(p(pts[0].$1, pts[0].$2).dx, p(pts[0].$1, pts[0].$2).dy);
+    for (final (u, v) in pts.skip(1)) {
+      final q = p(u, v);
+      path.lineTo(q.dx, q.dy);
+    }
+    return path..close();
+  }
+
+  switch (pattern) {
+    case PaddlePattern.classic:
+      canvas.drawCircle(r.center.translate(0, 0.12 * s), 0.13 * s, paint);
+    case PaddlePattern.stripes:
+      final band = Paint()
+        ..color = accent
+        ..strokeWidth = 0.11 * s;
+      for (var i = -3; i <= 3; i++) {
+        final y = r.center.dy + i * 0.28 * s;
+        canvas.drawLine(Offset(r.left - 0.2 * s, y - 0.3 * s),
+            Offset(r.right + 0.2 * s, y + 0.3 * s), band);
+      }
+    case PaddlePattern.split:
+      canvas.drawPath(
+          poly(const [(-0.6, 0), (0.6, 0), (0.6, 0.35), (-0.6, 0.62)]), paint);
+      canvas.drawLine(
+          p(-0.6, 0.62),
+          p(0.6, 0.35),
+          Paint()
+            ..color = const Color(0xFFFFFFFF)
+            ..strokeWidth = 0.05 * s);
+    case PaddlePattern.flame:
+      canvas.drawPath(
+          poly(const [
+            (-0.6, 0),
+            (-0.6, 0.4),
+            (-0.32, 0.62),
+            (-0.26, 0.4),
+            (-0.05, 0.85),
+            (0.05, 0.5),
+            (0.26, 0.72),
+            (0.3, 0.42),
+            (0.6, 0.58),
+            (0.6, 0),
+          ]),
+          paint);
+      canvas.drawPath(
+          poly(const [
+            (-0.4, 0),
+            (-0.38, 0.3),
+            (-0.2, 0.45),
+            (-0.05, 0.62),
+            (0.05, 0.38),
+            (0.2, 0.5),
+            (0.38, 0.32),
+            (0.4, 0),
+          ]),
+          Paint()..color = const Color(0xFFFFE066));
+    case PaddlePattern.stars:
+      for (final (u, v, k) in const [
+        (-0.18, 0.3, 1.0),
+        (0.2, 0.55, 1.3),
+        (-0.12, 0.78, 0.8),
+        (0.22, 0.2, 0.6),
+        (-0.28, 0.55, 0.5),
+      ]) {
+        final c = p(u, v);
+        final a = 0.11 * s * k;
+        canvas.drawPath(
+            Path()
+              ..moveTo(c.dx, c.dy - a * 2)
+              ..lineTo(c.dx + a * 0.45, c.dy - a * 0.45)
+              ..lineTo(c.dx + a * 2, c.dy)
+              ..lineTo(c.dx + a * 0.45, c.dy + a * 0.45)
+              ..lineTo(c.dx, c.dy + a * 2)
+              ..lineTo(c.dx - a * 0.45, c.dy + a * 0.45)
+              ..lineTo(c.dx - a * 2, c.dy)
+              ..lineTo(c.dx - a * 0.45, c.dy - a * 0.45)
+              ..close(),
+            paint);
+      }
+    case PaddlePattern.dots:
+      for (var iy = 0; iy < 6; iy++) {
+        for (var ix = -2; ix <= 2; ix++) {
+          final c = Offset(r.center.dx + (ix + (iy.isOdd ? 0.5 : 0)) * 0.22 * s,
+              r.top + (iy + 0.5) * 0.19 * s);
+          canvas.drawCircle(c, 0.055 * s, paint);
+        }
+      }
+    case PaddlePattern.bolt:
+      canvas.drawPath(
+          poly(const [
+            (0.12, 0.08),
+            (-0.22, 0.52),
+            (-0.02, 0.52),
+            (-0.14, 0.92),
+            (0.24, 0.42),
+            (0.04, 0.42),
+            (0.16, 0.08),
+          ]),
+          paint);
+  }
 }
 
 /// A pickleball: lime with its holes, which show once it is big enough.

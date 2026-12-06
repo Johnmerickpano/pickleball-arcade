@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/settings.dart';
+import '../game/art/skins.dart';
 import '../game/match_config.dart';
 import '../network/app_services.dart';
 import 'arcade_theme.dart';
@@ -9,7 +10,9 @@ import 'how_to_play_screen.dart';
 import 'lan_lobby_screen.dart';
 import 'leaderboard_screen.dart';
 import 'lobby_screen.dart';
+import 'locker_screen.dart';
 import 'matchmaking_screen.dart';
+import 'rally_view.dart';
 import 'settings_screen.dart';
 
 class MainMenuScreen extends StatefulWidget {
@@ -43,7 +46,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   }
 
   void _playAi(MatchMode mode) {
-    _push(GameScreen(config: MatchConfig(mode: mode, difficulty: _difficulty)));
+    _push(GameScreen(
+        config: MatchConfig(
+            mode: mode,
+            difficulty: _difficulty,
+            seatKits: {'a0': _services.playerKit})));
   }
 
   void _push(Widget screen) {
@@ -64,7 +71,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 10, 4, 10),
                   child: Column(children: [
                     const FittedBox(child: TitleLogo(scale: 0.75)),
-                    const Expanded(child: _Showcase()),
+                    Expanded(
+                        child: _Showcase(
+                            onTap: () => _push(const LockerScreen()))),
                     SizedBox(
                       width: 250,
                       child: TextField(
@@ -96,6 +105,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
+                          _IconChip(
+                            icon: Icons.checkroom_rounded,
+                            label: 'LOCKER',
+                            onTap: () => _push(const LockerScreen()),
+                          ),
+                          const SizedBox(width: 8),
                           _IconChip(
                             icon: Icons.help_outline_rounded,
                             label: 'HOW TO PLAY',
@@ -312,31 +327,29 @@ class _ModeTabs extends StatelessWidget {
   }
 }
 
-/// Two players facing off across a ball.
+/// You (left, in your Locker kit) rallying against a rival. Tap to open the
+/// Locker.
 class _Showcase extends StatelessWidget {
-  const _Showcase();
+  const _Showcase({required this.onTap});
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(children: [
-        const Expanded(
-            child: CharacterPortrait(
-                seat: 'a0', facing: 1, swing: 2.2, glow: Arcade.teal)),
-        SizedBox(
-          width: 44,
-          child: Center(
-            child: Text('VS',
-                style: Arcade.label(22, color: Arcade.cream).copyWith(
-                  shadows: const [Shadow(color: Arcade.coral, blurRadius: 12)],
-                )),
-          ),
-        ),
-        const Expanded(
-            child: CharacterPortrait(
-                seat: 'b0', facing: -1, swing: 0.7, glow: Arcade.coral)),
-      ]),
+    final settings = AppSettings.instance;
+    return GestureDetector(
+      onTap: onTap,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([settings.characterId, settings.paddleId]),
+        builder: (context, _) {
+          final me = settings.kit;
+          final rival =
+              Kit.resolve(const ['a0', 'b0'], {'a0': me.encode()})['b0']!;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: RallyView(left: me, right: rival),
+          );
+        },
+      ),
     );
   }
 }

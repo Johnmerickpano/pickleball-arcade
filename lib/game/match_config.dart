@@ -1,3 +1,4 @@
+import 'art/skins.dart';
 import 'court_geometry.dart';
 
 enum MatchMode { singles, doubles }
@@ -19,6 +20,7 @@ class MatchConfig {
     this.localSeat = 'a0',
     this.remoteSeats = const {},
     this.seatNames = const {},
+    this.seatKits = const {},
   });
 
   final MatchMode mode;
@@ -33,6 +35,12 @@ class MatchConfig {
   final Set<String> remoteSeats;
 
   final Map<String, String> seatNames;
+
+  /// seat -> chosen kit code ("character.paddle"). Seats without one (CPU)
+  /// get a default look that doesn't clash with anyone else's.
+  final Map<String, String> seatKits;
+
+  Map<String, Kit> get kits => Kit.resolve(seats, seatKits);
 
   bool get doubles => mode == MatchMode.doubles;
 

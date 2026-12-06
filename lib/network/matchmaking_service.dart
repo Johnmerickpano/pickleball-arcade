@@ -29,6 +29,7 @@ class MatchmakingService {
     required MatchMode mode,
     required String uid,
     required String name,
+    String? kit,
     int? olderThan,
   }) async {
     final snap =
@@ -41,7 +42,8 @@ class MatchmakingService {
       if (host == uid) continue;
       if (olderThan != null && created >= olderThan) continue;
       try {
-        final seat = await rooms.joinRoom(code: code, uid: uid, name: name);
+        final seat =
+            await rooms.joinRoom(code: code, uid: uid, name: name, kit: kit);
         return (code, seat);
       } catch (_) {
         // Full, started, or gone. Clear the entry if its room no longer exists
@@ -59,8 +61,10 @@ class MatchmakingService {
   Future<(String, int)> openRoom(
       {required MatchMode mode,
       required String uid,
-      required String name}) async {
-    final code = await rooms.createRoom(uid: uid, name: name, mode: mode);
+      required String name,
+      String? kit}) async {
+    final code =
+        await rooms.createRoom(uid: uid, name: name, mode: mode, kit: kit);
     final ref = _queue(mode).child(code);
     await ref.set({'host': uid, 'createdAt': ServerValue.timestamp});
     await ref.onDisconnect().remove();

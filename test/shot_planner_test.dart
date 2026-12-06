@@ -14,10 +14,18 @@ import 'package:pickleball_arcade/game/shot_planner.dart';
 
 void main() {
   test('solved shots clear the net and land near the target', () {
-    for (final (z, tx, t) in [(2.4, 35.0, 1.25), (1.0, 40.0, 0.62), (0.5, 24.0, 1.05)]) {
+    for (final (z, tx, t) in [
+      (2.4, 35.0, 1.25),
+      (1.0, 40.0, 0.62),
+      (0.5, 24.0, 1.05)
+    ]) {
       final from = BallState(x: 3, y: 12, z: z);
-      final v = ShotPlanner.solve(x: 3, y: 12, z: z, tx: tx, ty: 6, flightTime: t);
-      final b = from..vx = v.vx..vy = v.vy..vz = v.vz;
+      final v =
+          ShotPlanner.solve(x: 3, y: 12, z: z, tx: tx, ty: 6, flightTime: t);
+      final b = from
+        ..vx = v.vx
+        ..vy = v.vy
+        ..vz = v.vz;
       final (event, landed) = fly(b);
       expect(event, StepEvent.bounce, reason: 'shot to $tx hit the net');
       expect((landed.x - tx).abs(), lessThan(1.0));
@@ -29,7 +37,10 @@ void main() {
     final from = BallState(x: 14, y: 10, z: 1.0);
     final v = ShotPlanner.rallyShot(
         hitter: Team.a, from: from, type: ShotType.dink, power: 0.5, aim: 0);
-    final (event, landed) = fly(from..vx = v.vx..vy = v.vy..vz = v.vz);
+    final (event, landed) = fly(from
+      ..vx = v.vx
+      ..vy = v.vy
+      ..vz = v.vz);
     expect(event, StepEvent.bounce);
     expect(landed.x, inInclusiveRange(Court.netX, Court.kitchenLineX(Team.b)));
   });

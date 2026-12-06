@@ -19,6 +19,7 @@ class LanClient extends ChangeNotifier implements GuestLink {
 
   MatchMode mode = MatchMode.singles;
   Map<String, String> seatNames = const {};
+  Map<String, String> seatKits = const {};
   bool started = false;
 
   final _states = StreamController<MatchSnapshot>.broadcast();
@@ -31,6 +32,7 @@ class LanClient extends ChangeNotifier implements GuestLink {
     InternetAddress address,
     int port, {
     required String name,
+    String? kit,
     Duration timeout = const Duration(seconds: 5),
   }) async {
     final Socket socket;
@@ -41,8 +43,12 @@ class LanClient extends ChangeNotifier implements GuestLink {
           'Could not reach that game. Are you on the same Wi-Fi or hotspot?');
     }
     socket.setOption(SocketOption.tcpNoDelay, true);
-    sendLine(
-        socket, {'t': LanMsg.hello, 'name': name, 'v': Lan.protocolVersion});
+    sendLine(socket, {
+      't': LanMsg.hello,
+      'name': name,
+      if (kit != null) 'kit': kit,
+      'v': Lan.protocolVersion,
+    });
 
     final first = Completer<String>();
     LanClient? client;
@@ -101,6 +107,8 @@ class LanClient extends ChangeNotifier implements GuestLink {
       case LanMsg.lobby:
         mode = m['mode'] == 'doubles' ? MatchMode.doubles : MatchMode.singles;
         seatNames = ((m['seats'] as Map?) ?? const {})
+            .map((k, v) => MapEntry('$k', '$v'));
+        seatKits = ((m['kits'] as Map?) ?? const {})
             .map((k, v) => MapEntry('$k', '$v'));
         notifyListeners();
       case LanMsg.start:

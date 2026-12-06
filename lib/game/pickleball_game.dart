@@ -81,12 +81,14 @@ class PickleballGame extends FlameGame {
     world.add(CourtComponent());
     world.add(NetComponent());
 
+    final kits = config.kits;
     for (final seat in config.seats) {
       final (team, slot) = parseSeat(seat);
       final p = PlayerComponent(
         team: team,
         slot: slot,
         isLocalHuman: seat == config.localSeat,
+        kit: kits[seat],
       );
       playersBySeat[seat] = p;
       world.add(p);

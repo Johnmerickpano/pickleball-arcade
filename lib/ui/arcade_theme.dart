@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../app/sfx.dart';
 
 import '../game/art/character_art.dart';
+import '../game/art/skins.dart';
 
 /// Shared look for every screen: colors, the Material theme, and a few
 /// arcade-style building blocks.
@@ -411,22 +412,26 @@ class CharacterPortrait extends StatelessWidget {
     this.swing = 0.9,
     this.view = CharacterView.profile,
     this.glow,
+    this.kit,
   });
 
+  /// Seat whose default look is shown when no [kit] is given.
   final String seat;
+  final Kit? kit;
   final double facing, swing;
   final CharacterView view;
   final Color? glow;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-      painter: _PortraitPainter(seat, facing, swing, view, glow),
+      painter:
+          _PortraitPainter(kit ?? Kit.forSeat(seat), facing, swing, view, glow),
       size: Size.infinite);
 }
 
 class _PortraitPainter extends CustomPainter {
-  _PortraitPainter(this.seat, this.facing, this.swing, this.view, this.glow);
-  final String seat;
+  _PortraitPainter(this.kit, this.facing, this.swing, this.view, this.glow);
+  final Kit kit;
   final double facing, swing;
   final CharacterView view;
   final Color? glow;
@@ -447,7 +452,8 @@ class _PortraitPainter extends CustomPainter {
     paintCharacter(canvas,
         feet: feet,
         s: s,
-        look: lookForSeat(seat),
+        look: kit.look,
+        paddle: kit.paddle,
         facing: facing,
         view: view,
         swingAngle: swing);
@@ -455,7 +461,7 @@ class _PortraitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PortraitPainter old) =>
-      old.seat != seat ||
+      old.kit.encode() != kit.encode() ||
       old.facing != facing ||
       old.swing != swing ||
       old.view != view ||

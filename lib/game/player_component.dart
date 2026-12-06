@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:flutter/painting.dart';
 
 import 'art/character_art.dart';
+import 'art/skins.dart';
 import 'ball_physics.dart';
 import 'court_geometry.dart';
 import 'pickleball_game.dart';
@@ -13,11 +14,13 @@ class PlayerComponent extends Component with HasGameReference<PickleballGame> {
     required this.team,
     required this.slot,
     this.isLocalHuman = false,
-  }) : look = lookForSeat(seatKey(team, slot));
+    Kit? kit,
+  }) : kit = kit ?? Kit.forSeat(seatKey(team, slot));
 
   final Team team;
   final int slot;
-  final CharacterLook look;
+  final Kit kit;
+  CharacterLook get look => kit.look;
   Color get shirt => look.shirt;
 
   // Animation state, from how far the feet actually moved (works for remote
@@ -141,6 +144,7 @@ class PlayerComponent extends Component with HasGameReference<PickleballGame> {
       walkPhase: _walkPhase,
       moving: _moving,
       swingAngle: _swingAngle,
+      paddle: kit.paddle,
     );
 
     if (isLocalHuman) {
@@ -204,6 +208,6 @@ class PlayerComponent extends Component with HasGameReference<PickleballGame> {
         Paint()..color = look.accent);
     final tilt = -0.5 * t - 0.25;
     paintPaddle(canvas, hand, Offset(math.sin(tilt), -math.cos(tilt)), u * 2.1,
-        face: shirt);
+        face: shirt, skin: kit.paddle);
   }
 }

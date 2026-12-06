@@ -10,9 +10,10 @@ import '../match_link.dart';
 import 'lan_protocol.dart';
 
 class _Guest {
-  _Guest(this.socket, this.name);
+  _Guest(this.socket, this.name, this.kit);
   final Socket socket;
   final String name;
+  final String? kit;
 }
 
 /// Hosts a local match: a TCP server guests connect to, plus a UDP beacon so
@@ -21,11 +22,15 @@ class LanHost extends ChangeNotifier implements HostLink {
   LanHost(
       {required this.mode,
       required this.hostName,
+      this.hostKit,
       this.port = Lan.gamePort,
       this.beacon = true});
 
   final MatchMode mode;
   final String hostName;
+
+  /// The host's character + paddle code.
+  final String? hostKit;
   final int port;
   final bool beacon;
 
@@ -48,6 +53,13 @@ class LanHost extends ChangeNotifier implements HostLink {
   Map<String, String> get seatNames => {
         'a0': hostName,
         for (final e in _guests.entries) e.key: e.value.name,
+      };
+
+  /// seat -> kit code for everyone who sent one.
+  Map<String, String> get seatKits => {
+        if (hostKit != null) 'a0': hostKit!,
+        for (final e in _guests.entries)
+          if (e.value.kit != null) e.key: e.value.kit!,
       };
 
   Set<String> get guestSeats => _guests.keys.toSet();
@@ -112,8 +124,10 @@ class LanHost extends ChangeNotifier implements HostLink {
             seat = seatOrder
                 .firstWhere((s) => s != 'a0' && !_guests.containsKey(s));
             final name = (m['name'] as String?)?.trim();
-            _guests[seat!] =
-                _Guest(socket, name == null || name.isEmpty ? 'Player' : name);
+            _guests[seat!] = _Guest(
+                socket,
+                name == null || name.isEmpty ? 'Player' : name,
+                m['kit'] as String?);
             sendLine(socket, {'t': LanMsg.welcome, 'seat': seat});
             _broadcastLobby();
           case LanMsg.input:
@@ -140,7 +154,12 @@ class LanHost extends ChangeNotifier implements HostLink {
   }
 
   void _broadcastLobby() {
-    final msg = {'t': LanMsg.lobby, 'mode': mode.name, 'seats': seatNames};
+    final msg = {
+      't': LanMsg.lobby,
+      'mode': mode.name,
+      'seats': seatNames,
+      'kits': seatKits,
+    };
     for (final g in _guests.values) {
       sendLine(g.socket, msg);
     }

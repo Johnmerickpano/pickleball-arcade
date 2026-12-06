@@ -4,7 +4,9 @@ import 'package:pickleball_arcade/game/match_referee.dart';
 
 void main() {
   group('serve', () {
-    test('singles serve from right at even score must land diagonally past the kitchen', () {
+    test(
+        'singles serve from right at even score must land diagonally past the kitchen',
+        () {
       final r = MatchReferee(doubles: false);
       expect(r.serveSide, CourtSide.right);
       r.onServeHit();
@@ -28,14 +30,16 @@ void main() {
   group('two-bounce rule', () {
     test('receiver volleying the serve faults', () {
       final r = MatchReferee(doubles: false)..onServeHit();
-      expect(r.onPaddleHit(Team.b, footInKitchen: false)?.type, FaultType.twoBounce);
+      expect(r.onPaddleHit(Team.b, footInKitchen: false)?.type,
+          FaultType.twoBounce);
     });
 
     test('server volleying the return faults', () {
       final r = MatchReferee(doubles: false)..onServeHit();
       r.onBounce(35, 5);
       expect(r.onPaddleHit(Team.b, footInKitchen: false), isNull);
-      expect(r.onPaddleHit(Team.a, footInKitchen: false)?.type, FaultType.twoBounce);
+      expect(r.onPaddleHit(Team.a, footInKitchen: false)?.type,
+          FaultType.twoBounce);
     });
 
     test('volleys are legal from the fourth contact', () {
@@ -49,7 +53,8 @@ void main() {
     });
   });
 
-  test('volley with a foot in the kitchen faults; ground stroke there is legal', () {
+  test('volley with a foot in the kitchen faults; ground stroke there is legal',
+      () {
     MatchReferee rallyToFourth() {
       final r = MatchReferee(doubles: false)..onServeHit();
       r.onBounce(35, 5);
@@ -97,7 +102,9 @@ void main() {
       if (r.phase == RallyPhase.pointOver) r.beginNextRally();
     }
 
-    test('only the serving side scores; singles side switches with score parity', () {
+    test(
+        'only the serving side scores; singles side switches with score parity',
+        () {
       final r = MatchReferee(doubles: false);
       serverWinsRally(r);
       expect(r.scoreOf(Team.a), 1);
@@ -115,7 +122,8 @@ void main() {
       expect(r.winner, Team.a);
     });
 
-    test('doubles starts 0-0-2, then side-out goes to opponents\' first server', () {
+    test('doubles starts 0-0-2, then side-out goes to opponents\' first server',
+        () {
       final r = MatchReferee(doubles: true);
       expect(r.scoreCall, '0-0-2');
       r.onServeHit();

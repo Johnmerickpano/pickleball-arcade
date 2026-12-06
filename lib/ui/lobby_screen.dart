@@ -52,7 +52,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
   Future<void> _create() => _run(() async {
         final uid = await _services.auth.ensureSignedIn();
         final code = await _rooms.createRoom(
-            uid: uid, name: _services.playerName, mode: _mode);
+            uid: uid,
+            name: _services.playerName,
+            kit: _services.playerKit,
+            mode: _mode);
         _isHost = true;
         _seat = 'a0';
         _watch(code);
@@ -65,7 +68,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
           throw const FormatException('Enter the 5-character room code.');
         }
         _seat = await _rooms.joinRoom(
-            code: code, uid: uid, name: _services.playerName);
+            code: code,
+            uid: uid,
+            name: _services.playerName,
+            kit: _services.playerKit);
         _isHost = false;
         _watch(code);
       });
@@ -218,6 +224,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
         child: SeatLineup(
           mode: _mode,
           names: _room?.seats.map((k, v) => MapEntry(k, v.name)) ?? const {},
+          kits: {
+            for (final e
+                in (_room?.seats ?? const <String, SeatInfo>{}).entries)
+              if (e.value.kit != null) e.key: e.value.kit!,
+          },
           localSeat: _seat,
           emptyLabel: _isHost ? 'CPU' : 'OPEN',
         ),

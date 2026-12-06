@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../game/art/skins.dart';
+
 /// How big the joystick and action buttons are.
 enum ControlSize {
   small(0.85, 'SMALL'),
@@ -27,6 +29,13 @@ class AppSettings {
   final vibration = ValueNotifier<bool>(true);
   final leftHanded = ValueNotifier<bool>(false);
   final controlSize = ValueNotifier<ControlSize>(ControlSize.normal);
+
+  /// Chosen in the Locker.
+  final characterId = ValueNotifier<String>('ace');
+  final paddleId = ValueNotifier<String>('classic');
+
+  Kit get kit =>
+      Kit.decode('${characterId.value}.${paddleId.value}', seat: 'a0');
 
   String _name = 'Player-${1000 + math.Random().nextInt(9000)}';
   bool _seenHowTo = false;
@@ -56,6 +65,8 @@ class AppSettings {
           (c) => c.name == p.getString('controlSize'),
           orElse: () => ControlSize.normal);
       _seenHowTo = p.getBool('seenHowTo') ?? false;
+      characterId.value = p.getString('character') ?? 'ace';
+      paddleId.value = p.getString('paddle') ?? 'classic';
       final saved = p.getString('name');
       if (saved == null || saved.trim().isEmpty) {
         p.setString('name', _name); // keep the first random name too
@@ -70,6 +81,9 @@ class AppSettings {
     vibration.addListener(() => _prefs?.setBool('vibration', vibration.value));
     leftHanded
         .addListener(() => _prefs?.setBool('leftHanded', leftHanded.value));
+    characterId
+        .addListener(() => _prefs?.setString('character', characterId.value));
+    paddleId.addListener(() => _prefs?.setString('paddle', paddleId.value));
     controlSize.addListener(
         () => _prefs?.setString('controlSize', controlSize.value.name));
   }

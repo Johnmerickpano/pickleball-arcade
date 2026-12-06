@@ -61,8 +61,8 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
     try {
       final uid = await _services.auth.ensureSignedIn();
       final name = _services.playerName;
-      final found = await _services.matchmaking
-          .tryJoin(mode: widget.mode, uid: uid, name: name);
+      final found = await _services.matchmaking.tryJoin(
+          mode: widget.mode, uid: uid, name: name, kit: _services.playerKit);
       if (gen != _gen || !mounted) {
         if (found != null) await _rooms.leave(found.$1, seat: found.$2);
         return;
@@ -71,8 +71,8 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
         _becomeGuest(found.$1, found.$2);
         return;
       }
-      final (code, created) = await _services.matchmaking
-          .openRoom(mode: widget.mode, uid: uid, name: name);
+      final (code, created) = await _services.matchmaking.openRoom(
+          mode: widget.mode, uid: uid, name: name, kit: _services.playerKit);
       if (gen != _gen || !mounted) {
         await _services.matchmaking.unlist(widget.mode, code);
         await _rooms.leave(code, isHost: true);
@@ -136,6 +136,7 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
         mode: widget.mode,
         uid: uid,
         name: _services.playerName,
+        kit: _services.playerKit,
         olderThan: _createdAt);
     if (found == null) return;
     if (gen != _gen || !mounted || _phase != _Phase.hosting) {
@@ -262,6 +263,12 @@ class _MatchmakingScreenState extends State<MatchmakingScreen> {
                       mode: widget.mode,
                       names: _room?.seats.map((k, v) => MapEntry(k, v.name)) ??
                           {'a0': _services.playerName},
+                      kits: _room == null
+                          ? {'a0': _services.playerKit}
+                          : {
+                              for (final e in _room!.seats.entries)
+                                if (e.value.kit != null) e.key: e.value.kit!,
+                            },
                       localSeat: _seat ?? 'a0',
                       emptyLabel: 'SEARCHING',
                     ),
