@@ -347,7 +347,7 @@ class PickleballGame extends FlameGame {
 
   /// Returns true if the paddle made contact (legal or faulting).
   bool attemptHit(PlayerComponent p, ShotType type,
-      {double power = 0.6, double aim = 0}) {
+      {double power = 0.6, double aim = 0, ShotMiss miss = ShotMiss.none}) {
     if (referee.phase == RallyPhase.awaitingServe) {
       if (!isCurrentServer(p)) return false;
       serve(p, power: power, aim: aim);
@@ -370,6 +370,7 @@ class PickleballGame extends FlameGame {
       type: type,
       power: power,
       aim: aim,
+      miss: miss,
     ));
     return true;
   }

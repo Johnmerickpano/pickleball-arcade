@@ -3,6 +3,9 @@ import 'court_geometry.dart';
 
 enum ShotType { serve, drive, dink, lob }
 
+/// A deliberate mistake (CPU difficulty): where a bad shot goes.
+enum ShotMiss { none, long, wide, net }
+
 class ShotVelocity {
   const ShotVelocity(this.vx, this.vy, this.vz);
   final double vx, vy, vz;
@@ -47,6 +50,7 @@ abstract final class ShotPlanner {
     required double power,
     required double aim,
     double jitter = 0,
+    ShotMiss miss = ShotMiss.none,
   }) {
     final f = hitter.forward;
     double depth, time;
@@ -62,8 +66,21 @@ abstract final class ShotPlanner {
         depth = _lerp(13, 20.5, power);
         time = _lerp(1.05, 0.62, power);
     }
-    final tx = Court.netX + f * (depth + jitter);
-    final ty = (from.y + aim * 6 + jitter).clamp(1.2, Court.width - 1.2);
+    var tx = Court.netX + f * (depth + jitter);
+    var ty = (from.y + aim * 6 + jitter).clamp(1.2, Court.width - 1.2);
+    // Mis-hits: aimed past the baseline / sideline, or too flat for the net.
+    switch (miss) {
+      case ShotMiss.long:
+        tx = Court.netX + f * (Court.length / 2 + 3.5);
+      case ShotMiss.wide:
+        ty = ty < Court.centerY ? -2.5 : Court.width + 2.5;
+      case ShotMiss.net:
+        // Driven at the foot of the net, too flat to clear it.
+        tx = Court.netX + f * 1.0;
+        time *= 0.5;
+      case ShotMiss.none:
+        break;
+    }
     return solve(
       x: from.x,
       y: from.y,
@@ -71,7 +88,11 @@ abstract final class ShotPlanner {
       tx: tx,
       ty: ty,
       flightTime: time,
-      netClearance: type == ShotType.dink ? 0.25 : 0.4,
+      netClearance: miss == ShotMiss.net
+          ? -100 // never raise the arc: it should hit the net
+          : type == ShotType.dink
+              ? 0.25
+              : 0.4,
     );
   }
 

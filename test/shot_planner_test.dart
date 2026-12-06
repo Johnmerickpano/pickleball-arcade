@@ -51,4 +51,38 @@ void main() {
         hitter: Team.b, from: from, type: ShotType.drive, power: 0.8, aim: 0);
     expect(v.vx, lessThan(0));
   });
+
+  test('CPU mis-hits really miss: long and wide land out, net hits the net',
+      () {
+    for (final type in [ShotType.drive, ShotType.dink]) {
+      for (final from in [
+        BallState(x: 6, y: 10, z: 2.0),
+        BallState(x: 15, y: 4, z: 1.0),
+      ]) {
+        (StepEvent, BallState) shot(ShotMiss miss) {
+          final b = BallState(x: from.x, y: from.y, z: from.z);
+          final v = ShotPlanner.rallyShot(
+              hitter: Team.a,
+              from: b,
+              type: type,
+              power: 0.6,
+              aim: 0,
+              miss: miss);
+          return fly(b
+            ..vx = v.vx
+            ..vy = v.vy
+            ..vz = v.vz);
+        }
+
+        final (e1, long) = shot(ShotMiss.long);
+        expect(e1, StepEvent.bounce);
+        expect(Court.inBounds(long.x, long.y), isFalse, reason: 'long $type');
+        final (e2, wide) = shot(ShotMiss.wide);
+        expect(e2, StepEvent.bounce);
+        expect(Court.inBounds(wide.x, wide.y), isFalse, reason: 'wide $type');
+        final (e3, _) = shot(ShotMiss.net);
+        expect(e3, StepEvent.net, reason: 'net $type');
+      }
+    }
+  });
 }

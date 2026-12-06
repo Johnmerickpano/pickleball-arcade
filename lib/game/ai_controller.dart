@@ -29,16 +29,45 @@ class AiController {
   int _lastSeenShot = -1;
   double _hitCooldown = 0;
 
+  /// Seconds left before reacting to the shot just hit at us.
+  double _reactTimer = 0;
+
+  // ---- difficulty: how human the CPU is
+
+  /// Fraction of full running speed.
   double get _speedFactor => switch (difficulty) {
-        Difficulty.easy => 0.72,
-        Difficulty.normal => 0.88,
+        Difficulty.easy => 0.62,
+        Difficulty.normal => 0.8,
         Difficulty.hard => 1.0,
       };
 
+  /// How far off it judges where to stand (ft).
   double get _errorFt => switch (difficulty) {
-        Difficulty.easy => 2.2,
-        Difficulty.normal => 1.1,
+        Difficulty.easy => 2.6,
+        Difficulty.normal => 1.3,
         Difficulty.hard => 0.4,
+      };
+
+  /// Delay before it starts moving after the opponent hits (s).
+  double get _reaction => switch (difficulty) {
+        Difficulty.easy => 0.45,
+        Difficulty.normal => 0.25,
+        Difficulty.hard => 0.08,
+      };
+
+  /// Fraction of the full paddle reach it actually uses; a ball further
+  /// away than this gets past it.
+  double get _reachFactor => switch (difficulty) {
+        Difficulty.easy => 0.75,
+        Difficulty.normal => 0.9,
+        Difficulty.hard => 1.0,
+      };
+
+  /// Chance that a shot it hits goes out or into the net.
+  double get _missChance => switch (difficulty) {
+        Difficulty.easy => 0.25,
+        Difficulty.normal => 0.12,
+        Difficulty.hard => 0.04,
       };
 
   void onRallySetup() {
@@ -76,18 +105,28 @@ class AiController {
       _aimError = Vector2((rng.nextDouble() * 2 - 1) * _errorFt,
           (rng.nextDouble() * 2 - 1) * _errorFt);
       _replanTimer = 0;
+      _reactTimer = _reaction * (0.7 + rng.nextDouble() * 0.6);
     }
 
     final incoming = ref.lastHitter != null && ref.lastHitter != me.team;
     Vector2 goal;
+    if (incoming && _reactTimer > 0) {
+      // Still reading the shot: keep drifting where it was going.
+      _reactTimer -= dt;
+      return;
+    }
     if (incoming && game.isResponsibleFor(me)) {
       _replanTimer -= dt;
       if (_intercept == null || _replanTimer <= 0) {
         _intercept = _planIntercept();
         _replanTimer = 0.12;
       }
-      goal = _intercept! + _aimError * 0.5;
-      if (_hitCooldown == 0 && me.canReach(game.ball.state) && _hitAllowed()) {
+      goal =
+          _intercept! + _aimError * (difficulty == Difficulty.easy ? 0.8 : 0.5);
+      if (_hitCooldown == 0 &&
+          me.canReach(game.ball.state) &&
+          _withinMyReach() &&
+          _hitAllowed()) {
         _hit();
       }
     } else {
@@ -95,6 +134,13 @@ class AiController {
       goal = _homePosition();
     }
     _moveToward(goal);
+  }
+
+  bool _withinMyReach() {
+    final b = game.ball.state;
+    final dx = b.x - me.x, dy = b.y - me.y;
+    final r = PlayerComponent.reach * _reachFactor;
+    return dx * dx + dy * dy <= r * r;
   }
 
   bool _hitAllowed() {
@@ -150,6 +196,7 @@ class AiController {
     ShotType type;
     var power = 0.45 + rng.nextDouble() * 0.4;
     if (difficulty == Difficulty.hard) power += 0.1;
+    if (difficulty == Difficulty.easy) power -= 0.15;
     if (nearNet && ball.z < 2.4 && rng.nextDouble() < 0.7) {
       type = ShotType.dink;
       power = rng.nextDouble();
@@ -158,8 +205,20 @@ class AiController {
     } else {
       type = ShotType.drive;
     }
-    final aim = rng.nextDouble() * 2 - 1;
-    if (game.attemptHit(me, type, power: power.clamp(0.0, 1.0), aim: aim)) {
+    // Easier CPUs aim closer to the middle.
+    final aimRange = difficulty == Difficulty.easy ? 0.45 : 1.0;
+    final aim = (rng.nextDouble() * 2 - 1) * aimRange;
+    var miss = ShotMiss.none;
+    if (rng.nextDouble() < _missChance) {
+      final r = rng.nextDouble();
+      miss = r < 0.4
+          ? ShotMiss.long
+          : r < 0.75
+              ? ShotMiss.wide
+              : ShotMiss.net;
+    }
+    if (game.attemptHit(me, type,
+        power: power.clamp(0.0, 1.0), aim: aim, miss: miss)) {
       _hitCooldown = 0.3;
     }
   }
